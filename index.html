@@ -69,7 +69,13 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .bar .pill{background:rgba(0,0,0,.45);font-size:17px}
 .sp{margin-left:auto}
 #bPause{pointer-events:auto;min-height:42px;width:46px;padding:0;background:rgba(0,0,0,.45);font-size:16px}
+#pads{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 12px;pointer-events:none}
+#pads button{pointer-events:auto;touch-action:none;width:clamp(86px,15vw,130px);height:clamp(86px,15vw,130px);border-radius:50%;padding:0;background:rgba(0,0,0,.38);border:3px solid rgba(255,255,255,.55);display:grid;place-items:center}
+#pads button svg{width:56%;height:56%}
+#pads button.dn{background:rgba(255,204,26,.55);transform:scale(.94)}
+.ctl{display:flex;align-items:center;justify-content:center;gap:6px}.ctl svg{width:24px;height:24px;flex:none}
 #chips{position:absolute;left:12px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+#hud.pz #chips{bottom:calc(max(12px,env(safe-area-inset-bottom)) + clamp(96px,16vw,142px))}
 .chip{position:relative;display:flex;align-items:center;gap:8px;width:150px;padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.6);border:1px solid var(--c);font-weight:800;font-size:14px;overflow:hidden}
 .chip svg{width:22px;height:22px;fill:var(--c);flex:none}
 .chip i{position:absolute;left:0;bottom:0;height:3px;background:var(--c)}
@@ -135,6 +141,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button id="bPause" aria-label="Pause">II</button>
   </div>
   <div id="chips"></div>
+  <div id="pads" class="hidden"><button id="padL" aria-label="Nach links"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="padR" aria-label="Nach rechts"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div id="toast"></div>
 </div>
 
@@ -153,12 +160,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
       <div><div class="lbl">Ansicht</div><div class="seg two" id="view"><button data-v="hinten">Von hinten</button><button data-v="oben">Von oben</button></div></div>
       <div><div class="lbl">Kurven</div><div class="seg two" id="curves"><button data-c="1">An</button><button data-c="0">Aus</button></div></div>
     </div>
+    <div class="lbl">Steuerung</div>
+    <div class="seg two" id="ctrl"><button data-k="finger" class="ctl"><svg viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5-2.2 0-3.6-.9-4.8-2.6L4.6 14.6a1.5 1.5 0 0 1 2.3-1.9L9 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Finger</button><button data-k="tasten" class="ctl"><svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Pfeil-Tasten</button></div>
     <div class="lbl">Wetter</div>
     <div class="seg four" id="weather"><button data-w="mix">Wechselnd</button><button data-w="sun">Sonne</button><button data-w="rain">Regen</button><button data-w="snow">Schnee</button></div>
     <button id="bGo" class="big">Losfahren</button>
     <button id="bGarage" class="sec">Garage</button>
     <p class="rec">Rekord: <b id="mBest">0 m</b></p>
-    <p class="help">Handy und Tablet: links oder rechts auf den Bildschirm tippen · PC: Pfeiltasten, P = Pause</p>
+    <p class="help">Finger: dort hintippen oder hinwischen, wo das Auto hin soll · Pfeil-Tasten: unten links/rechts tippen · PC: Pfeiltasten, P = Pause</p>
   </div>
 </div>
 
@@ -219,7 +228,7 @@ const INAME={shield:'Schutzschild',magnet:'Stern-Magnet',turbo:'Turbo',ghost:'Ge
 const TCOL=['#c8ccd2','#eef0f2','#1b1d21','#2b3f66','#7a1018','#4a4f56','#2f5a3a','#8a7a5a','#b0b8c4','#0f2a4a','#5b6b7a','#9c2f1f'];
 
 /* ---------- Speicher ---------- */
-const DEF={stars:0,best:0,name:'',diff:1,car:'flitzer',owned:['flitzer'],colors:{},parts:{},ownedParts:[],up:{steer:0,shield:0,magnet:0,turbo:0},worlds:['land'],world:'land',sound:true,view:'hinten',curves:true,weather:'mix'};let S;
+const DEF={stars:0,best:0,name:'',diff:1,car:'flitzer',owned:['flitzer'],colors:{},parts:{},ownedParts:[],up:{steer:0,shield:0,magnet:0,turbo:0},worlds:['land'],world:'land',sound:true,view:'hinten',curves:true,weather:'mix',ctrl:'finger',lowq:false};let S;
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('tf-save')||'{}'))}catch(e){S=Object.assign({},DEF)}
 S.up=Object.assign({},DEF.up,S.up||{});
 for(const k of ['owned','ownedParts','worlds'])if(!Array.isArray(S[k]))S[k]=DEF[k].slice();
@@ -633,7 +642,7 @@ function setupView(){
  if(persp()){MY=Math.ceil(-sceneY(-60)+H*.12)+30;MB=Math.max(0,Math.ceil(sceneY(H)-H))+30;MX=W/(2*ST)-W/2+laneW*4.6+20}
  else{MY=30;MB=30;MX=laneW*4.6+20}
  MX=Math.ceil(MX);SW=W+2*MX;SH=H+MY+MB;
- sK=Math.min(DPR,persp()?1.6:2.2);if(SW*SH*sK*sK>7.5e6)sK=Math.sqrt(7.5e6/(SW*SH));
+ const B=S.lowq?3.2e6:7.5e6;sK=Math.min(DPR,persp()?(S.lowq?1:1.6):(S.lowq?1.3:2.2));if(SW*SH*sK*sK>B)sK=Math.sqrt(B/(SW*SH));
  sc.width=Math.ceil(SW*sK);sc.height=Math.ceil(SH*sK);lc.width=Math.ceil(SW/2);lc.height=Math.ceil(SH/2)}
 function composite(){
  const k=sK,p=persp(),c0=curve(groundOff),lim=laneW*4.5;
@@ -652,7 +661,7 @@ function composite(){
 
 function resize(){
  W=innerWidth;H=innerHeight;DPR=Math.min(2.5,Math.max(1.5,(window.devicePixelRatio||1)*1.15));
- if(W*H*DPR*DPR>9e6)DPR=Math.max(1,Math.sqrt(9e6/(W*H)));
+ if(W*H*DPR*DPR>9e6)DPR=Math.max(1,Math.sqrt(9e6/(W*H)));if(S.lowq)DPR=Math.min(DPR,1.25);
  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
  roadW=Math.min(W*.84,560);laneW=roadW/LANES;roadX=(W-roadW)/2;U=laneW*.58;
  cache.clear();refreshPlayer();setupView();buildWorld();P.x=laneX(P.lane);
@@ -759,7 +768,7 @@ function updHud(dt){
 let toastT=0;function toast(s){const el=$('toast');el.textContent=s;el.classList.add('show');toastT=1.4}
 
 /* ---------- Spiel-Ablauf ---------- */
-function show(id){for(const s of['menu','garage','pause','over'])$(s).classList.toggle('hidden',s!==id);$('hud').classList.toggle('hidden',!(state==='play'||state==='crash'||state==='pause'))}
+function show(id){for(const s of['menu','garage','pause','over'])$(s).classList.toggle('hidden',s!==id);$('hud').classList.toggle('hidden',!(state==='play'||state==='crash'||state==='pause'));padsVis()}
 function startRun(){
  audioInit();if(AC&&AC.state==='suspended')AC.resume();
  const D=DIFF[S.diff];state='play';t=0;spd=D.s0;meters=0;runStars=0;maxHearts=D.hearts;hearts=maxHearts;inv=1.5;shake=0;slowT=0;itemCnt=3;prevFree=1;P.lane=1;P.rot=0;P.tilt=0;
@@ -804,7 +813,7 @@ function update(dt){
  groundOff+=v*dt;decorStep(v*dt);
  nextRow-=rel*dt;if(nextRow<=0&&state!=='crash')spawnRow();
  if(demo){aiT-=dt;if(aiT<=0){aiT=.15;const blocked=l=>traffic.some(c=>!c.kn&&Math.abs(c.x-laneX(l))<laneW*.5&&c.y<P.y&&P.y-c.y<laneW*4.2);if(blocked(P.lane)){const o=[P.lane-1,P.lane+1].filter(l=>l>=0&&l<LANES&&!blocked(l));if(o.length)P.lane=o[ri(0,o.length-1)]}}}
- if(state!=='crash'){const k=(12+3*UP().steer)*(S.world==='snow'||(WX.type==='snow'&&WX.a>.5)?.55:WX.type==='rain'&&WX.a>.5?.8:1),old=P.x;P.x+=(laneX(P.lane)-P.x)*Math.min(1,dt*k);const vx=(P.x-old)/Math.max(dt,1e-3);P.tilt=lerp(P.tilt,clamp(vx/(laneW*14),-.35,.35),Math.min(1,dt*10))}
+ if(state!=='crash'){const k=(16+3*UP().steer)*(S.world==='snow'||(WX.type==='snow'&&WX.a>.5)?.72:WX.type==='rain'&&WX.a>.5?.88:1),old=P.x;P.x+=(laneX(P.lane)-P.x)*Math.min(1,dt*k);const vx=(P.x-old)/Math.max(dt,1e-3);P.tilt=lerp(P.tilt,clamp(vx/(laneW*14),-.35,.35),Math.min(1,dt*10))}
  for(const k in eff)if(eff[k]>0)eff[k]=Math.max(0,eff[k]-dt);
  if(P.jt>0){P.jt-=dt;if(P.jt<=0){P.jt=0;if(play)land()}}P.jh=P.jt>0?Math.sin(Math.PI*(1-P.jt/JT)):0;P.lg=Math.max(0,P.lg-dt);
  mudT=Math.max(0,mudT-dt);dirt=Math.max(0,dirt-dt/(WX.type==='rain'?3:6));for(const s of splats)s.a-=dt/3.6;splats=splats.filter(s=>s.a>0);
@@ -965,6 +974,7 @@ function renderMenu(){
  document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
  document.querySelectorAll('#curves button').forEach(b=>b.classList.toggle('on',+b.dataset.c===(S.curves?1:0)));
  document.querySelectorAll('#weather button').forEach(b=>b.classList.toggle('on',b.dataset.w===S.weather));
+ document.querySelectorAll('#ctrl button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.ctrl));
  $('worlds').innerHTML=WORLDS.map(w=>{const own=S.worlds.includes(w.id);return`<button class="world w-${w.id}${S.world===w.id?' on':''}" data-w="${w.id}">${own?'':`<span class="lock">${w.price} ★</span>`}<b>${w.name}</b></button>`}).join('')}
 function openMenu(){state='menu';show('menu');renderMenu();traffic.forEach(c=>{});if(engG)engG.gain.value=0}
 
@@ -975,7 +985,22 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
  else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){steer(1);e.preventDefault()}
  else if(e.key==='p'||e.key==='P'||e.key==='Escape'){if(state==='play')pause();else if(state==='pause')resume()}
  else if((e.key===' '||e.key==='Enter')&&state==='menu'){startRun();e.preventDefault()}});
-cv.addEventListener('pointerdown',e=>{if(state!=='play')return;e.preventDefault();steer(e.clientX<W/2?-1:1)});
+/* Finger-Steuerung: Auto fährt in die Spur unter dem Finger (Tippen oder Wischen) */
+function aimAt(cx,cy){cy=Math.max(cy,H*.35);const p=persp(),s=p?sAt(cy):1,row=p?sceneY(cy):cy,lim=laneW*4.5,off=S.curves?clamp(curve(groundOff+(PYv-row))-curve(groundOff),-lim,lim):0;
+ let best=P.lane,bd=1e9;for(let i=0;i<LANES;i++){const sx=(laneX(i)-W/2+off)*s+W/2,d=Math.abs(sx-cx);if(d<bd){bd=d;best=i}}P.lane=best}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;e.preventDefault();
+ if(S.ctrl==='tasten'){steer(e.clientX<W/2?-1:1);return}
+ drag=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}aimAt(e.clientX,e.clientY)});
+cv.addEventListener('pointermove',e=>{if(drag===e.pointerId&&state==='play')aimAt(e.clientX,e.clientY)});
+for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(drag===e.pointerId)drag=null});
+/* Pfeil-Tasten: Tippen = eine Spur, Festhalten = weiter */
+for(const[id,d]of[['padL',-1],['padR',1]]){const b=$(id);let rep=0;
+ const stop=()=>{clearTimeout(rep);clearInterval(rep);rep=0;b.classList.remove('dn')};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(state!=='play')return;b.classList.add('dn');steer(d);stop();b.classList.add('dn');rep=setTimeout(()=>{rep=setInterval(()=>steer(d),200)},320)});
+ for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,stop);
+ b.addEventListener('contextmenu',e=>e.preventDefault())}
+function padsVis(){const on=S.ctrl==='tasten'&&(state==='play'||state==='pause');$('pads').classList.toggle('hidden',!on);$('hud').classList.toggle('pz',on)}
 function pause(){state='pause';show('pause');$('hud').classList.remove('hidden');if(engG)engG.gain.value=0}
 function resume(){state='play';show(null);$('hud').classList.remove('hidden');last=performance.now()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
@@ -986,6 +1011,7 @@ $('iName').oninput=e=>{S.name=e.target.value.trim().slice(0,14);save()};
 $('bSound').onclick=()=>{S.sound=!S.sound;save();renderMenu();if(S.sound){audioInit();beep(880,.1)}};
 $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===S.view)return;S.view=b.dataset.v;save();setupView();buildWorld();traffic=[];coll=[];obs=[];renderMenu()};
 $('weather').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.weather=b.dataset.w;save();if(S.weather==='mix')wxReset();renderMenu()};
+$('ctrl').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.ctrl=b.dataset.k;save();renderMenu()};
 $('curves').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.curves=b.dataset.c==='1';save();renderMenu()};
 $('diff').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.diff=+b.dataset.d;save();renderMenu()};
 $('worlds').onclick=e=>{const b=e.target.closest('.world');if(!b)return;const w=WORLDS.find(k=>k.id===b.dataset.w);
@@ -1007,7 +1033,10 @@ $('gBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 /* ---------- Schleife ---------- */
 let last=performance.now(),rt=0;
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,150)});
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+let fpsN=0,fpsT=0;
+function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
+ /* ruckelt es (unter ~40 Bilder/s), schaltet das Spiel einmalig auf einfachere Grafik um */
+ if(state==='play'&&!S.lowq&&raw<.5){fpsN++;fpsT+=raw;if(fpsN>=120){if(fpsT/fpsN>1/40){S.lowq=true;save();resize()}fpsN=0;fpsT=0}}
  if(state!=='pause')update(dt);render();if(state==='garage')drawGarage(dt);requestAnimationFrame(loop)}
 resize();renderMenu();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{cache.clear();resize()});
